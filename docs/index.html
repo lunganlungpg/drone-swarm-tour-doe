@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>drone-swarm-tour-doe: Where should the drone fly?</title>
+<meta name="description" content="Plans which plots to measure and the flight between them together, for the most information from one battery.">
+<style>
+:root{--bg:#fff;--panel:#f7f7f5;--ink:#191919;--muted:#5f5f5f;--line:#dcdcd8;--grid:#e7e7e7;--s1:#257de0;--s2:#e0601f;--s3:#009e7f;--grey:#9a9a9a;--cell:#ecebe6}
+@media (prefers-color-scheme:dark){:root{--bg:#191919;--panel:#222;--ink:#efefef;--muted:#a8a8a8;--line:#3b3b3b;--grid:#303030;--s1:#4b9cf2;--s2:#e06a2c;--s3:#10a585;--grey:#7d7d7d;--cell:#333}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Georgia,"Times New Roman",serif}
+main{max-width:960px;margin:0 auto;padding:32px 16px 64px}h1{font-size:1.9rem;line-height:1.25;margin:0 0 .4em}h2{font-size:1.35rem;margin:2.2em 0 .3em;padding-top:.6em;border-top:1px solid var(--line)}
+p{max-width:46em;margin:.5em 0 1em}a{color:var(--s1)}nav{font:14px system-ui,sans-serif;display:flex;flex-wrap:wrap;gap:6px 18px;margin:1em 0}
+.demo{font:14px/1.45 system-ui,sans-serif;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px;margin-bottom:14px}
+.c{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;margin-bottom:10px}
+label{display:flex;flex-direction:column;gap:2px;color:var(--muted);flex:1 1 150px;max-width:230px}
+output{color:var(--ink);font-variant-numeric:tabular-nums}input[type=range]{width:100%;min-height:28px;accent-color:var(--s1)}
+select,button{font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:8px 12px;min-height:42px}button{cursor:pointer}button:hover{border-color:var(--s1)}
+:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
+svg{display:block;width:100%;height:auto;touch-action:pan-y}svg text{font:12px system-ui,sans-serif;fill:var(--muted)}svg text.i{fill:var(--ink)}svg text.m{text-anchor:middle;dominant-baseline:central}
+.stats{display:flex;flex-wrap:wrap;gap:6px 28px;margin:10px 0}.stats b{display:block;font-size:1.25rem;font-weight:600;font-variant-numeric:tabular-nums}.stats span{color:var(--muted);font-size:13px}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:var(--muted);margin:4px 0}.key i{display:inline-block;width:18px;height:3px;margin-right:6px;vertical-align:middle}.key i.b{height:12px;width:12px;border-radius:2px}
+.note{color:var(--muted);font-size:13px;margin:.6em 0 0;max-width:none}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px 24px}.two h3{font-size:14px;margin:0 0 6px;font-weight:600}
+.wrap{position:relative}.tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:4px 8px;font-size:12px;color:var(--ink);white-space:nowrap;display:none}
+table{border-collapse:collapse;font:14px system-ui,sans-serif}td,th{border-bottom:1px solid var(--line);padding:5px 14px 5px 0;text-align:right;font-variant-numeric:tabular-nums}th{color:var(--muted);font-weight:500}td:first-child,th:first-child{text-align:left}
+</style>
+</head>
+<body><main>
+<h1>Where should the drone fly?</h1>
+<p>A drone can measure only some plots before the battery is empty. The usual way is to choose the most informative plots first and to look for a short flight afterwards. Here both are decided together: a plot is worth its detour or it is not.</p>
+<nav><a href="#fly">Plan a flight</a><a href="#front">Precision and battery</a><a href="#wind">A fact about wind</a><a href="https://github.com/lunganlungpg/drone-swarm-tour-doe/blob/main/docs/methods.md">Maths</a><a href="https://github.com/lunganlungpg/drone-swarm-tour-doe">Code</a></nav>
+<section id="fly"><h2>1. Plan a flight</h2>
+<p>The field has 20 × 20 plots of 10 m. Pale plots are known well after the flight, orange ones are not. The drone starts and lands in the corner below left.</p>
+<div class="demo"><div class="c"><label>Way of planning<select id="way"><option value="t">Together</option><option value="c">Choose, then fly</option><option value="l">Lawnmower</option></select></label><label>Drones<select id="m"><option>1</option><option>2</option></select></label>
+<label>Battery of each, Wh <output id="b-o"></output><input type="range" id="b" min="4" max="40" value="10"></label><label>Wind, m/s <output id="w-o"></output><input type="range" id="w" min="0" max="7" value="3"></label><label>Wind blows towards <output id="a-o"></output><input type="range" id="a" min="0" max="345" step="15" value="30"></label>
+<label>Seconds per plot <output id="h-o"></output><input type="range" id="h" min="2" max="20" value="6"></label><label>Smoothness of the field, m <output id="r-o"></output><input type="range" id="r" min="10" max="100" step="5" value="40"></label></div>
+<div class="c"><button id="go">Fly</button></div><div id="st"></div><div id="map"></div><p class="note" id="mn"></p></div></section>
+<section id="front"><h2>2. What a larger battery buys</h2>
+<p>The same wind, number of drones and field as above. The gain from planning together is largest when the battery is small or when a measurement takes little time, because then flying is the main cost.</p>
+<div class="demo"><div id="pf"></div><div id="pk"></div><p class="note" id="pn"></p></div></section>
+<section id="wind"><h2>3. A fact about wind</h2>
+<p>Single legs take longer against the wind. But on a closed tour head wind and tail wind cancel exactly, so both directions take the same time. The planner needs this: it may turn parts of the tour around without computing everything again.</p>
+<div class="demo"><div class="c"><label>Wind, m/s <output id="v-o"></output><input type="range" id="v" min="0" max="7.5" step="0.5" value="5"></label><label>Blows towards <output id="d-o"></output><input type="range" id="d" min="0" max="345" step="15" value="0"></label></div><div id="tri" style="max-width:520px"></div><div id="tt"></div></div></section>
+</main>
+<script>
+/* small helpers: matrices, random numbers, charts */
+const $=id=>document.getElementById(id),val=id=>+$(id).value,out=(id,t)=>{$(id+'-o').textContent=t};
+const fmt=(x,d=2)=>Number.isFinite(x)?x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}).replace('-','−'):'–';
+const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const gauss=u=>Math.sqrt(-2*Math.log(1-u()))*Math.cos(2*Math.PI*u());
+const shuffle=(a,u)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(u()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const range=n=>Array.from({length:n},(_,i)=>i),zeros=(n,m)=>range(n).map(()=>new Array(m).fill(0));
+const T=A=>A[0].map((_,j)=>A.map(r=>r[j]));
+const mul=(A,B)=>{const m=B[0].length;return A.map(r=>{const o=new Array(m).fill(0);r.forEach((a,k)=>{if(a)for(let j=0;j<m;j++)o[j]+=a*B[k][j]});return o})};
+function inv(A){const n=A.length,M=A.map((r,i)=>[...r,...range(n).map(j=>+(i===j))]);for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;if(Math.abs(M[p][c])<1e-12)return null;[M[c],M[p]]=[M[p],M[c]];const d=M[c][c];for(let j=c;j<2*n;j++)M[c][j]/=d;for(let r=0;r<n;r++)if(r!==c&&M[r][c]){const f=M[r][c];for(let j=c;j<2*n;j++)M[r][j]-=f*M[c][j]}}return M.map(r=>r.slice(n))}
+const trace=A=>A.reduce((s,r,i)=>s+r[i],0);
+function ticks(a,b,n=5){const r=(b-a)/n,p=10**Math.floor(Math.log10(r)),s=[1,2,5,10].find(k=>k*p>=r*.999)*p,o=[];for(let t=Math.ceil(a/s-1e-9)*s;t<=b+s*1e-9;t+=s)o.push(+t.toPrecision(12));return o}
+const short=t=>Math.abs(t)>=1e5?t.toLocaleString('en-US',{notation:'compact'}):(''+(+t.toPrecision(6))).replace('-','−');
+/* line and point chart: {x:[a,b], y:[a,b], xl, yl, h, series:[{name,color,pts,dash,dots,area}], marks:[{x|y,label}], fx, fy} */
+function chart(id,o){const el=$(id),W=Math.max(320,Math.min(900,el.clientWidth||640)),H=o.h||270,L=58,R=16,TT=26,B=42,X=v=>L+(v-o.x[0])/(o.x[1]-o.x[0])*(W-L-R),Y=v=>H-B-(v-o.y[0])/(o.y[1]-o.y[0])*(H-B-TT),cl=v=>Math.max(o.y[0],Math.min(o.y[1],v));
+const fx=o.fx||short,fy=o.fy||short;let s='';
+for(const t of(o.yt||ticks(...o.y)))s+=`<line x1="${L}" x2="${W-R}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--grid)"/><text x="${L-8}" y="${Y(t)+4}" text-anchor="end">${fy(t)}</text>`;
+for(const t of(o.xt||ticks(...o.x,W<500?4:7)))s+=`<text x="${X(t)}" y="${H-B+18}" text-anchor="middle">${fx(t)}</text>`;
+s+=`<line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" stroke="var(--grey)"/><text x="${(L+W-R)/2}" y="${H-6}" text-anchor="middle">${o.xl||''}</text><text x="${L-46}" y="14">${o.yl||''}</text>`;
+for(const m of o.marks||[]){if('x' in m&&m.x>=o.x[0]&&m.x<=o.x[1]){const e=X(m.x)>W*.7;s+=`<line x1="${X(m.x)}" x2="${X(m.x)}" y1="${TT}" y2="${H-B}" stroke="var(--grey)" stroke-dasharray="3 3"/><text class="i" x="${X(m.x)+(e?-5:5)}" y="${TT+10}" text-anchor="${e?'end':'start'}">${m.label||''}</text>`}
+if('y' in m&&m.y>=o.y[0]&&m.y<=o.y[1])s+=`<line x1="${L}" x2="${W-R}" y1="${Y(m.y)}" y2="${Y(m.y)}" stroke="var(--grey)" stroke-dasharray="3 3"/><text class="i" x="${W-R}" y="${Y(m.y)-5}" text-anchor="end">${m.label||''}</text>`}
+for(const q of o.series){const p=q.pts.filter(a=>Number.isFinite(a[1]));if(q.dots)for(const a of p)s+=`<circle cx="${X(a[0]).toFixed(1)}" cy="${Y(cl(a[1])).toFixed(1)}" r="${q.r||4}" fill="${q.color}" stroke="var(--panel)" stroke-width="1.5"${a[2]?`><title>${a[2]}</title></circle>`:'/>'}`;
+if(!q.dots||q.line)s+=`<path d="${p.map((a,i)=>(i?'L':'M')+X(a[0]).toFixed(1)+' '+Y(cl(a[1])).toFixed(1)).join('')}" fill="none" stroke="${q.color}" stroke-width="2"${q.dash?' stroke-dasharray="6 4"':''}/>`}
+el.className='wrap';el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.alt||o.yl||''}">${s}<line class="h" y1="${TT}" y2="${H-B}" stroke="var(--grey)" visibility="hidden"/></svg><div class="tip"></div>`;
+const L0=o.series.filter(q=>!q.dots||q.line);if(!L0.length)return;const v=el.firstChild,h=v.querySelector('.h'),tip=el.lastChild;
+v.onpointermove=e=>{const b=v.getBoundingClientRect(),x=o.x[0]+((e.clientX-b.left)*W/b.width-L)/(W-L-R)*(o.x[1]-o.x[0]);if(x<o.x[0]||x>o.x[1]){v.onpointerleave();return}const nr=q=>q.pts.reduce((a,c)=>Math.abs(c[0]-x)<Math.abs(a[0]-x)?c:a),a=nr(L0[0]);h.setAttribute('x1',X(a[0]));h.setAttribute('x2',X(a[0]));h.setAttribute('visibility','visible');tip.innerHTML=(o.xn||'')+' '+fx(a[0])+L0.map(q=>`<br>${q.name}: ${(o.ft||fy)(nr(q)[1])}`).join('');tip.style.display='block';const px=X(a[0])*b.width/W;tip.style.left=Math.max(0,Math.min(b.width-tip.offsetWidth,px+10))+'px';tip.style.top='26px'};
+v.onpointerleave=()=>{h.setAttribute('visibility','hidden');tip.style.display='none'}}
+const key=(id,k)=>{$(id).className='key';$(id).innerHTML=k.map(([c,t,b])=>`<span><i${b?' class="b"':''} style="background:${c}"></i>${t}</span>`).join('')};
+const stats=(id,s)=>{$(id).className='stats';$(id).innerHTML=s.map(([v,t])=>`<div><b>${v}</b><span>${t}</span></div>`).join('')};
+/* field map: cell(r,c) gives null or {t:text, a:strength 0..1, color, b:border, title} */
+function field(id,R,C,cell,click,max=460){const w=44,el=$(id);let s='';for(let r=0;r<R;r++)for(let c=0;c<C;c++){const q=cell(r,c);const at=`x="${c*w+1.5}" y="${r*w+1.5}" width="${w-3}" height="${w-3}" rx="3"`;
+if(!q){s+=`<g data-r="${r}" data-c="${c}"><rect ${at} fill="transparent" stroke="var(--line)" stroke-dasharray="3 3"/></g>`;continue}
+s+=`<g data-r="${r}" data-c="${c}"><rect ${at} fill="var(--cell)"/>${q.a?`<rect ${at} fill="${q.color||'var(--s1)'}" opacity="${Math.min(1,q.a).toFixed(3)}"/>`:''}${q.b?`<rect ${at} fill="none" stroke="${q.b}" stroke-width="3"/>`:''}<text class="m i" x="${c*w+w/2}" y="${r*w+w/2}" style="font-size:${(''+(q.t??'')).length>2?12:15}px${q.ink?';fill:'+q.ink:''}">${q.t??''}</text>${q.title?`<title>${q.title}</title>`:''}</g>`}
+el.innerHTML=`<svg viewBox="0 0 ${C*w} ${R*w}" style="max-width:${Math.min(max,C*w)}px${click?';cursor:pointer':''}" role="img" aria-label="Field layout">${s}</svg>`;if(click)el.firstChild.onclick=e=>{const g=e.target.closest('g');if(g)click(+g.dataset.r,+g.dataset.c)}}
+let bars=(id,rows,o={})=>{const el=$(id),W=Math.max(320,Math.min(900,el.clientWidth||640)),h=30,L=o.left||150,R=64,m=o.max||Math.max(...rows.map(r=>r[1]).filter(Number.isFinite)),H=rows.length*h+6;el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.alt||'Bar chart'}">`+rows.map(([n,v,c],i)=>{const b=Number.isFinite(v)?Math.max(0,Math.min(1,v/m))*(W-L-R):0,rx=o.ref!=null?o.ref/m*(W-L-R):-1,tx=rx>=b-1&&rx<b+44?rx+6:b+6;return`<text class="i" x="${L-8}" y="${i*h+20}" text-anchor="end">${n}</text><rect x="${L}" y="${i*h+7}" width="${b.toFixed(1)}" height="18" rx="3" fill="${c||'var(--s1)'}"><title>${n}: ${(o.f||fmt)(v)}</title></rect><text class="i" x="${L+tx}" y="${i*h+20}">${(o.f||fmt)(v)}</text>`}).join('')+(o.ref!=null?`<line x1="${L+o.ref/m*(W-L-R)}" x2="${L+o.ref/m*(W-L-R)}" y1="2" y2="${H-2}" stroke="var(--ink)" stroke-dasharray="3 3"/>`:'')+'</svg>'};
+const live=(ids,f)=>{ids.forEach(i=>$(i).oninput=f);window.addEventListener('resize',f);f()};
+const n=20,NN=400,V=8,PF=180,PH=200,PX=range(NN).map(i=>[(i%n+.5)*10,(Math.floor(i/n)+.5)*10]);
+const leg=(dx,dy,w,a)=>{const wx=w*Math.cos(a),wy=w*Math.sin(a),d2=dx*dx+dy*dy,al=dx*wx+dy*wy;return Math.sqrt(Math.max(0,d2*V*V-Math.max(0,d2*w*w-al*al)))/(V*V-w*w)};
+function problem(o){const P=[[0,0],...PX],C=P.map(p=>Float64Array.from(P,q=>leg(q[0]-p[0],q[1]-p[1],o.w,o.a)*PF/3600)),K=new Float64Array(NN*NN);for(let i=0;i<NN;i++)for(let j=0;j<NN;j++){const d=Math.hypot(PX[i][0]-PX[j][0],PX[i][1]-PX[j][1])*Math.sqrt(3)/o.r;K[i*NN+j]=(1+d)*Math.exp(-d)}return{...o,C,K,stop:o.h*PH/3600}}
+const len=(t,C)=>t.reduce((s,x,i)=>s+C[x][t[(i+1)%t.length]],0);
+function shorten(t,C){let N=t.length,go=N>3;while(go){go=false;let best=1e-9,mv=null;for(let i=0;i<N-1;i++)for(let j=i+2;j<N;j++){if(!i&&j===N-1)continue;const a=t[i],b=t[i+1],c=t[j],d=t[(j+1)%N],g=C[a][b]+C[c][d]-C[a][c]-C[b][d];if(g>best){best=g;mv=[i,j]}}
+if(mv){t=[...t.slice(0,mv[0]+1),...t.slice(mv[0]+1,mv[1]+1).reverse(),...t.slice(mv[1]+1)];go=true;continue}
+for(const z of[1,2,3]){if(N<=z+2)break;best=1e-9;let nt=null;for(let s=1;s<=N-z;s++){const part=t.slice(s,s+z),rest=[...t.slice(0,s),...t.slice(s+z)],M=rest.length,p=rest[s-1],q=rest[s%M],sv=C[p][part[0]]+C[part[z-1]][q]-C[p][q];for(let k=0;k<M;k++){const u=rest[k],v=rest[(k+1)%M];for(const f of[0,1]){const x=f?part[z-1]:part[0],y=f?part[0]:part[z-1],g=sv-(C[u][x]+C[y][v]-C[u][v]);if(g>best){best=g;nt=[rest,k,f?part.slice().reverse():part]}}}}
+if(nt){t=[...nt[0].slice(0,nt[1]+1),...nt[2],...nt[0].slice(nt[1]+1)];go=true;break}}}const k=t.indexOf(0);return[...t.slice(k),...t.slice(0,k)]}
+const NOISE=.15;function upd(S,j){const c=S.slice(j*NN,j*NN+NN),q=c[j]+NOISE;for(let i=0;i<NN;i++){const f=c[i]/q;if(f)for(let k=0,o=i*NN;k<NN;k++)S[o+k]-=f*c[k]}}
+function gains(S){const g=new Float64Array(NN);for(let i=0;i<NN;i++){let s=0;for(let k=0,o=i*NN;k<NN;k++)s+=S[o+k]*S[o+k];g[i]=s/(S[i*NN+i]+NOISE)}return g}
+const err=S=>{let s=0;for(let i=0;i<NN;i++)s+=S[i*NN+i];return Math.sqrt(s/NN)};
+const after=(p,seen)=>{const S=p.K.slice();seen.forEach(j=>upd(S,j));return S};
+/* fill(): tours hold point numbers with 0 = start; plot j is point j+1 */
+function fill(p,tours,power,log){const S=after(p,tours.flatMap(t=>t.slice(1)).map(x=>x-1)),E=t=>t.length>1?len(t,p.C)+p.stop*(t.length-1):0;tours=tours.map(t=>t.slice());let left=tours.map(t=>p.b-E(t));for(;;){const g=gains(S);tours.forEach(t=>t.slice(1).forEach(x=>g[x-1]=-1));let B=-1,bk,bj,bp;tours.forEach((t,k)=>{for(let j=0;j<NN;j++){if(g[j]<0)continue;let c=Infinity,pl=0;for(let i=0;i<t.length;i++){const u=t[i],v=t[(i+1)%t.length],x=p.C[u][j+1]+p.C[j+1][v]-p.C[u][v];if(x<c){c=x;pl=i}}c+=p.stop;if(c<=left[k]+1e-9){const s=g[j]/c**power;if(s>B){B=s;bk=k;bj=j;bp=pl}}}});
+if(B<0){const sh=tours.map(t=>shorten(t,p.C)),a=tours.reduce((s,t)=>s+E(t),0),b=sh.reduce((s,t)=>s+E(t),0);if(b<a-1e-6){tours=sh;left=tours.map(t=>p.b-E(t));continue}return{tours,S}}
+tours[bk].splice(bp+1,0,bj+1);if(tours[bk].length%5===0)tours[bk]=shorten(tours[bk],p.C);left[bk]=p.b-E(tours[bk]);upd(S,bj);if(log)log.push([Math.max(...tours.map(E)),err(S)])}}
+const split=(p,pl)=>{const o=pl.slice().sort((i,j)=>Math.atan2(PX[i][1],PX[i][0])-Math.atan2(PX[j][1],PX[j][0])),z=o.length;return range(p.m).map(k=>shorten([0,...o.slice(Math.ceil(k*z/p.m),Math.ceil((k+1)*z/p.m)).map(x=>x+1)],p.C))},en=(p,t)=>t.length>1?len(t,p.C)+p.stop*(t.length-1):0,fits=(p,T)=>T.every(t=>en(p,t)<=p.b+1e-9);
+function choose(p,log){const S=p.K.slice(),pl=[];let best=range(p.m).map(()=>[0]),miss=0;while(miss<6&&pl.length<NN){const g=gains(S);pl.forEach(j=>g[j]=-1);let j=0;g.forEach((v,i)=>{if(v>g[j])j=i});pl.push(j);upd(S,j);if(pl.length>60&&pl.length%4)continue;const T=split(p,pl);if(log)log.push([Math.max(...T.map(t=>en(p,t))),err(S)]);if(fits(p,T)){best=T;miss=0}else miss++}return{tours:best,S:after(p,best.flatMap(t=>t.slice(1)).map(x=>x-1))}}
+function mower(p){const L=[];p.K.done=p.K.done||{};for(let dr=1;dr<=n;dr++)for(let dc=1;dc<=n;dc++){const R=[],Q=[];for(let i=(n-1)%dr>>1;i<n;i+=dr)R.push(i);for(let i=(n-1)%dc>>1;i<n;i+=dc)Q.push(i);const z=R.length*Q.length;if(z*p.stop>p.b*p.m)continue;for(const fl of[0,1]){const A=fl?Q:R,B=fl?R:Q,T=range(p.m).map(k=>[0,...A.slice(Math.ceil(k*A.length/p.m),Math.ceil((k+1)*A.length/p.m)).flatMap((x,i)=>(i%2?B.slice().reverse():B).map(y=>(fl?y*n+x:x*n+y)+1))]);if(fits(p,T)){L.push({T,z,k:R+'|'+Q});break}}}
+const m=Math.max(0,...L.map(q=>q.z));let best=null;for(const q of L){if(q.z<.6*m)continue;const D=p.K.done;D[q.k]=D[q.k]||err(after(p,q.T.flatMap(t=>t.slice(1)).map(x=>x-1)));if(!best||D[q.k]<best.e)best={tours:q.T,e:D[q.k]}}
+return best?{...best,S:after(p,best.tours.flatMap(t=>t.slice(1)).map(x=>x-1))}:{tours:range(p.m).map(()=>[0]),S:p.K.slice()}}
+function together(p){const u=rng(5);let best=null;const see=q=>{q.e=err(q.S);if(!best||q.e<best.e-1e-9)best=q};for(const a of[.7,1,1.4])see(fill(p,range(p.m).map(()=>[0]),a));const t0=performance.now();for(let k=0;k<40&&performance.now()-t0<350;k++){const T=best.tours,i=Math.floor(u()*T.length),z=T[i].length-1;if(z<1)continue;const w=1+Math.floor(u()*Math.max(1,z/3)),s=Math.floor(u()*z);see(fill(p,T.map((t,j)=>j===i?shorten(t.filter((x,q)=>!q||((q-1-s+z)%z)>=w),p.C):t),.5+1.1*u()))}return best}
+const COL=['var(--s1)','var(--s3)','var(--ink)'];let P,Q,anim=0;
+function picture(T,S,at){const s=4,X=x=>10+x*s,Y=y=>10+800-y*s;let h='';for(let i=0;i<NN;i++)h+=`<rect x="${X(PX[i][0]-5)}" y="${Y(PX[i][1]+5)}" width="40.6" height="40.6" fill="var(--s2)" opacity="${Math.min(1,.04+.85*Math.max(0,Math.sqrt(S[i*NN+i])-.2)/.95).toFixed(2)}"/>`;
+T.forEach((t,k)=>{const q=[...t,0].map(i=>i?PX[i-1]:[0,0]),m=at==null?q.length:Math.min(q.length,at+1);h+=`<path d="${q.slice(0,m).map((p,i)=>(i?'L':'M')+X(p[0])+' '+Y(p[1])).join('')}" fill="none" stroke="${COL[k]}" stroke-width="4"/>`+q.slice(1,Math.min(m,q.length-1)).map(p=>`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="8" fill="${COL[k]}" stroke="var(--bg)" stroke-width="2"/>`).join('')});
+const w=val('w'),a=val('a')*Math.PI/180;if(w){const L=20+w*12,cx=740,cy=70;h+=`<g transform="translate(${cx} ${cy}) rotate(${-val('a')})" stroke="var(--ink)" stroke-width="5" fill="none"><path d="M${-L/2} 0H${L/2}m-14 -10l14 10l-14 10"/></g>`}
+h+=`<rect x="0" y="800" width="20" height="20" fill="var(--ink)"/>`;$('map').innerHTML=`<svg viewBox="0 0 820 820" style="max-width:520px" role="img" aria-label="Field, flight and remaining uncertainty">${h}</svg>`}
+function opt(){return{b:val('b'),m:val('m'),w:val('w'),a:val('a')*Math.PI/180,h:val('h'),r:val('r')}}
+function plan(){cancelAnimationFrame(anim);anim=0;const o=opt();for(const k of['b','w','h','r'])out(k,o[k]);out('a',val('a')+'°');P=problem(o);const w=$('way').value;Q=w==='t'?together(P):w==='c'?choose(P):mower(P);show()}
+function show(){const T=Q.tours,z=T.reduce((s,t)=>s+t.length-1,0),e=err(Q.S);picture(T,Q.S);stats('st',[[z,'plots measured'],[fmt(e,2),'prediction error, sd'],[fmt(100*(1-e*e),0)+' %','of the variation explained'],[fmt(Math.max(...T.map(t=>(en(P,t)-P.stop*(t.length-1))*60/PF+P.h*(t.length-1)/60)),1),'minutes in the air']]);$('mn').textContent='Energy used: '+T.map(t=>fmt(en(P,t),1)+' Wh').join(', ')+'.'+(P.w?' The arrow shows the wind.':'')}
+let tm=0;function front(){clearTimeout(tm);tm=setTimeout(()=>{const p={...P,b:41},a=[],c=[],m=[];fill(p,range(p.m).map(()=>[0]),1,a);choose(p,c);for(const b of[4,6,8,10,13,16,20,25,30,40]){const q=mower({...P,b});m.push([b,err(q.S)])}const mono=x=>{let e=1;return[[2,1],...x.sort((u,v)=>u[0]-v[0]).filter(q=>q[0]<=40&&q[1]<e&&(e=q[1],true))]};const A=mono(a),C=mono(c);
+chart('pf',{x:[4,40],y:[.2,1],xl:'battery of each drone, Wh',yl:'prediction error, sd',h:280,xn:'Battery',series:[{name:'together',color:'var(--s1)',pts:A.filter(q=>q[0]>=4)},{name:'choose, then fly',color:'var(--s2)',pts:C.filter(q=>q[0]>=4)},{name:'lawnmower',color:'var(--s3)',pts:m}],marks:[{x:P.b,label:'now'}],fy:v=>fmt(v,2)});
+const at=(L,e)=>(L.find(q=>q[1]<=e)||[NaN])[0],eb=(C.filter(q=>q[0]<=P.b).pop()||[0,1])[1],x=at(A,eb);$('pn').textContent=x<P.b?`“Choose, then fly” with ${P.b} Wh reaches ${fmt(eb,2)}. Planned together, about ${fmt(x,1)} Wh are enough. These curves use the quick greedy planner without its last improvements.`:'With this setting the two-step way is just as good. These curves use the quick greedy planner without its last improvements.'},60)}
+key('pk',[['var(--s1)','together'],['var(--s2)','choose, then fly'],['var(--s3)','lawnmower']]);
+let deb=0;const all=()=>{for(const k of['b','w','h','r'])out(k,val(k));out('a',val('a')+'°');clearTimeout(deb);deb=setTimeout(()=>{plan();front()},120)};['b','w','a','h','r','m','way'].forEach(i=>$(i).oninput=all);
+$('go').onclick=()=>{cancelAnimationFrame(anim);const S=P.K.slice(),T=Q.tours,L=Math.max(...T.map(t=>t.length));let i=0,last=0;const f=t=>{if(t-last>Math.max(90,2600/L)){last=t;T.forEach(q=>{if(i&&i<q.length)upd(S,q[i]-1)});picture(T,S,i);if(++i>L){show();return}}anim=requestAnimationFrame(f)};anim=requestAnimationFrame(f)};
+function wind(){const w=val('v'),a=val('d')*Math.PI/180;out('v',fmt(w,1));out('d',val('d')+'°');const p=[[20,20],[260,40],[200,170],[60,140]],W=[w*Math.cos(a),w*Math.sin(a)],tm=(q,r)=>{const dx=r[0]-q[0],dy=r[1]-q[1],d=Math.hypot(dx,dy),al=(dx*W[0]+dy*W[1])/d;return d/(al+Math.sqrt(V*V-(w*w-al*al)))};let s='',f=0,g=0;p.forEach((q,i)=>{const r=p[(i+1)%4],x=tm(q,r),y=tm(r,q),mx=(q[0]+r[0])/2,my=200-(q[1]+r[1])/2;f+=x;g+=y;s+=`<line x1="${q[0]}" y1="${200-q[1]}" x2="${r[0]}" y2="${200-r[1]}" stroke="var(--grey)" stroke-width="2"/><text class="i m" x="${mx}" y="${my-(i===0?-14:i===2?14:0)}" dx="${i===1?34:i===3?-34:0}" style="font-size:11px"><tspan style="fill:var(--s1)">${fmt(x,0)} s</tspan> / <tspan style="fill:var(--s2)">${fmt(y,0)} s</tspan></text>`});
+s+=p.map(q=>`<circle cx="${q[0]}" cy="${200-q[1]}" r="5" fill="var(--ink)"/>`).join('');if(w)s+=`<g transform="translate(150 100) rotate(${-val('d')})" stroke="var(--ink)" stroke-width="2" fill="none"><path d="M${-w*4} 0H${w*4}m-7 -5l7 5l-7 5"/></g>`;$('tri').innerHTML=`<svg viewBox="-30 0 350 200" role="img" aria-label="Closed tour with leg times in both directions">${s}</svg>`;stats('tt',[[`<span style="color:var(--s1);font-size:inherit">${fmt(f,1)} s</span>`,'anticlockwise'],[`<span style="color:var(--s2);font-size:inherit">${fmt(g,1)} s</span>`,'clockwise'],[fmt(p.reduce((s,q,i)=>s+Math.hypot(q[0]-p[(i+1)%4][0],q[1]-p[(i+1)%4][1]),0)/V,1)+' s','without wind']])}
+live(['v','d'],wind);all();
+</script>
+</body>
+</html>
