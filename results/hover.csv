@@ -1,0 +1,17 @@
+hover_seconds,way,error,information,plots,more_error_than_together
+0.5,together,0.389,44.6,88,0
+0.5,"choose, then fly",0.445,28.9,36,0.144
+0.5,lawnmower,0.438,39.7,80,0.124
+0.5,random plots,0.476,31.5,48.1,0.224
+2,together,0.488,25.1,32,0
+2,"choose, then fly",0.517,21,24,0.0596
+2,lawnmower,0.544,18.1,20,0.115
+2,random plots,0.583,20.8,27.5,0.194
+6,together,0.62,13.9,15,0
+6,"choose, then fly",0.662,11.6,12,0.0681
+6,lawnmower,0.705,8.99,9,0.136
+6,random plots,0.715,11.8,13.7,0.153
+20,together,0.793,5.96,6,0
+20,"choose, then fly",0.811,5.05,5,0.0225
+20,lawnmower,0.843,4.07,4,0.0626
+20,random plots,0.862,4.75,4.87,0.087

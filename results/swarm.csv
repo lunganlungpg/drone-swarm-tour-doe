@@ -1,0 +1,5 @@
+drones,battery_each_wh,plots,error,minutes_until_done
+1,20,37,0.447,6.25
+2,10,33,0.462,3.15
+1,40,84,0.331,12.4
+2,20,79,0.337,6.22
