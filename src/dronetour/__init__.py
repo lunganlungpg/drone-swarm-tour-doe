@@ -11,6 +11,7 @@ from .flight import (
     shorten,
     tour_time,
 )
+from .mission import missions, to_gps
 from .plan import (
     Plan,
     Problem,
@@ -37,8 +38,10 @@ __all__ = [
     "leg_energy",
     "leg_time",
     "length",
+    "missions",
     "random_plots",
     "shorten",
+    "to_gps",
     "together",
     "tour_time",
     "update",

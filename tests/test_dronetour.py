@@ -111,3 +111,45 @@ def test_empty_battery():
     p = D.Problem(D.Field(4, 4), battery=0.1)
     q = D.together(p, 3)
     assert q.plots == [] and q.information == 0 and q.error == pytest.approx(1)
+
+
+def far(a, b):
+    """Distance on the ellipsoid's local sphere, by the haversine formula."""
+    (p, q), (r, s) = np.deg2rad(a), np.deg2rad(b)
+    h = np.sin((r - p) / 2) ** 2 + np.cos(p) * np.cos(r) * np.sin((s - q) / 2) ** 2
+    return 2 * 6371008.8 * np.arcsin(np.sqrt(h))
+
+
+@pytest.mark.parametrize("bearing", [0, 35, 90, 200])
+def test_positions_on_the_map(bearing):
+    xy = np.array([[0, 0], [100, 0], [0, 100], [300, 400]])
+    g = D.to_gps(xy, 28.6, 77.2, bearing)
+    assert g[0] == pytest.approx([28.6, 77.2])
+    for i, d in ((1, 100), (2, 100), (3, 500)):
+        assert far(g[0], g[i]) == pytest.approx(d, rel=0.005)  # sphere against ellipsoid
+    north, east = g[1] - g[0]
+    angle = np.rad2deg(np.arctan2(east * np.cos(np.deg2rad(28.6)), north)) % 360
+    assert angle == pytest.approx(bearing % 360, abs=0.3)
+
+
+def test_one_degree_on_the_ellipsoid():
+    """Published lengths: a degree of latitude at 45 degrees is 111132 m, of longitude 78847 m."""
+    g = D.to_gps([[0, 111132], [78847, 0]], 45, 10)
+    assert g[0] == pytest.approx([46, 10], abs=1e-4) and g[1] == pytest.approx([45, 11], abs=1e-4)
+
+
+def test_missions_visit_the_plots_in_order():
+    p = D.Problem(D.Field(6, 6), battery=3, drones=2, start=(-5, -5))
+    plan = D.together(p, rounds=5, rng=0)
+    texts = D.missions(p, plan, 28.6, 77.2)
+    gps = D.to_gps(p.points, 28.6, 77.2)
+    for text, tour, high in zip(texts, plan.tours, (15, 20)):
+        head, *lines = text.splitlines()
+        rows = [list(map(float, x.split("\t"))) for x in lines]
+        assert head == "QGC WPL 110" and all(len(r) == 12 for r in rows)
+        assert [r[0] for r in rows] == list(range(len(tour) + 3))
+        assert [r[3] for r in rows] == [16, 22, *[16] * len(tour), 20]
+        assert np.allclose([r[8:10] for r in rows[2:-1]], gps[np.array(tour) + 1], atol=1e-7)
+        assert {r[10] for r in rows[1:-1]} == {high} and {r[4] for r in rows[2:-1]} == {6}
+    with pytest.raises(ValueError, match="for each drone"):
+        D.missions(p, plan, 28.6, 77.2, altitude=[15])

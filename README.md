@@ -33,6 +33,10 @@ print([round(problem.minutes(t), 1) for t in plan.tours], "minutes in the air")
 
 old = D.choose_then_fly(problem)
 print(f"choosing first: {old.error / plan.error - 1:+.1%} error")
+
+# files for QGroundControl or Mission Planner: where is the corner of the field, where do rows run?
+for k, text in enumerate(D.missions(problem, plan, lat=28.6370, lon=77.1580, bearing=90, altitude=15)):
+    open(f"drone_{k + 1}.waypoints", "w").write(text)
 ```
 
 ## What came out
